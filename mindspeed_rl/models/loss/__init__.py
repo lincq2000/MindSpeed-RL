@@ -7,7 +7,9 @@ from mindspeed_rl.models.loss.reference_loss_func import ReferenceLossFunc
 from mindspeed_rl.models.loss.reward_loss_func import RewardLossFunc
 from mindspeed_rl.models.loss.critic_loss_func import CriticLossFunc
 from mindspeed_rl.models.loss.ppo_actor_loss_func import PPOActorLossFunc
+from mindspeed_rl.models.loss.kd_actor_loss_func import KDActorLossFunc
 
 __all__ = [
-    'LossFuncFactory', 'GRPOActorLossFunc', 'ReferenceLossFunc', 'RewardLossFunc', 'CriticLossFunc', 'PPOActorLossFunc', 'DAPOActorLossFunc'
+    'LossFuncFactory', 'GRPOActorLossFunc', 'ReferenceLossFunc', 'RewardLossFunc', 
+    'CriticLossFunc', 'PPOActorLossFunc', 'DAPOActorLossFunc', 'KDActorLossFunc'
 ]

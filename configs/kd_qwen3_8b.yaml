@@ -1,0 +1,85 @@
+defaults:
+  - model:
+      - qwen3_8b
+
+megatron_training:
+  stage: ray_kd
+  seed: 42
+  bf16: true
+  use_mcore_models: true
+  use_fused_rmsnorm: true
+  sequence_parallel: true
+  use_flash_attn: true
+  no_masked_softmax_fusion: true
+  attention_softmax_in_fp32: true
+  no_gradient_accumulation_fusion: true
+  use_fused_swiglu: true
+  use_fused_rotary_pos_emb: true
+  use_distributed_optimizer: true
+  tokenizer_type: PretrainedFromHF
+  tokenizer_name_or_path: ./Qwen3-8B
+  global_batch_size: 64
+  seq_length: 8192
+  save_interval: 100
+  train_iters: 1000
+  attention_dropout: 0.0
+  hidden_dropout: 0.0
+  distributed_backend: nccl
+  no_shared_storage: true
+  dataset_additional_keys: ['labels',]
+  data_path: ./dataset/kd_data
+  split: 100,0,0
+  no_shuffle: false
+
+actor_config:
+  model: qwen3_8b
+  micro_batch_size: 1
+  tensor_model_parallel_size: 1
+  pipeline_model_parallel_size: 4
+  lr: 1e-5
+  lr_decay_style: cosine
+  min_lr: 1e-6
+  weight_decay: 0.01
+  lr_warmup_fraction: 0.1
+  clip_grad: 1.0
+  adam_beta1: 0.9
+  adam_beta2: 0.95
+  finetune: true
+  load: ./student_ckpt
+  save: ./student_ckpt
+  no_load_optim: true
+  no_load_rng: true
+
+ref_config:
+  model: qwen3_8b
+  micro_batch_size: 1
+  tensor_model_parallel_size: 1
+  pipeline_model_parallel_size: 4
+  load: ./teacher_ckpt
+
+rl_config:
+  guarantee_order: true
+  use_integrated_worker: false
+  blocking: false
+  n_samples_per_prompt: 1
+  mini_batch_size: 64
+  epochs: 1
+  ref_dispatch_size: 8
+  adv_dispatch_size: 8
+  use_tensorboard: true
+  actor_resource:
+    num_npus: 8
+  reference_resource:
+    num_npus: 8
+
+generate_config:
+  trust_remote_code: true
+  sampling_config:
+    temperature: 1.0
+
+kd_config:
+  topk: 10240
+  vocab_size: 151936
+  temperature: 1.0
+  student_model_type: mamba
+  teacher_model_type: gpt
