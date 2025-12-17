@@ -271,7 +271,7 @@ def get_student_model_provider(config):
     student_model_type = config.get("kd_config", {}).get("student_model_type", "gpt")
     
     if student_model_type == "mamba":
-        return mamba_model_provider
+        return hybrid_model_provider
     else:
         return gpt_model_provider
 
@@ -285,7 +285,7 @@ def get_teacher_model_provider(config):
     teacher_model_type = config.get("kd_config", {}).get("teacher_model_type", "gpt")
     
     if teacher_model_type == "mamba":
-        return mamba_model_provider
+        return hybrid_model_provider
     else:
         return gpt_model_provider
 
@@ -339,9 +339,9 @@ def gpt_model_provider(pre_process, post_process):
     return model
 
 
-def mamba_model_provider(pre_process, post_process):
+def hybrid_model_provider(pre_process, post_process):
     """
-    Build Mamba/Hybrid model.
+    Build Mamba/Hybrid model for KD training.
     
     Args:
         pre_process: Set to true if you need to compute embeddings.
@@ -355,10 +355,11 @@ def mamba_model_provider(pre_process, post_process):
     from megatron.core.transformer.spec_utils import import_module
     from megatron.training.arguments import core_transformer_config_from_args
     from megatron.core.models.mamba import MambaModel
+    from megatron.training import print_rank_0
     from mindspeed_llm import megatron_adaptor
     
     args = get_args()
-    logger.info('building Mamba/Hybrid model for KD...')
+    logger.info('building Mamba&Qwen3 hybrid model for KD...')
     
     config = core_transformer_config_from_args(args)
 
@@ -389,6 +390,13 @@ def mamba_model_provider(pre_process, post_process):
         rotary_percent=args.rotary_percent,
         rotary_base=args.rotary_base
     )
+
+    for name, param in model.named_parameters():
+        if 'mlp' in name:
+            param.requires_grad = False
+        else:
+            param.requires_grad = True
+            print_rank_0(f"trainable parameter: {name}")
 
     return model
 

@@ -1,3 +1,4 @@
+# Qwen3-32B (Teacher) -> Qwen3-8B (Student) Knowledge Distillation
 defaults:
   - model:
       - qwen3_8b
@@ -17,7 +18,7 @@ megatron_training:
   use_fused_rotary_pos_emb: true
   use_distributed_optimizer: true
   tokenizer_type: PretrainedFromHF
-  tokenizer_name_or_path: ./Qwen3-8B
+  tokenizer_name_or_path: ./Qwen3-32B
   global_batch_size: 64
   seq_length: 8192
   save_interval: 100
@@ -31,11 +32,17 @@ megatron_training:
   split: 100,0,0
   no_shuffle: false
 
+# Student: Qwen3-8B
 actor_config:
   model: qwen3_8b
   micro_batch_size: 1
   tensor_model_parallel_size: 1
   pipeline_model_parallel_size: 4
+  num_layers: 36
+  hidden_size: 4096
+  ffn_hidden_size: 12288
+  num_attention_heads: 32
+  num_query_groups: 8
   lr: 1e-5
   lr_decay_style: cosine
   min_lr: 1e-6
@@ -45,17 +52,23 @@ actor_config:
   adam_beta1: 0.9
   adam_beta2: 0.95
   finetune: true
-  load: ./student_ckpt
-  save: ./student_ckpt
+  load: ./qwen3_8b_ckpt
+  save: ./qwen3_8b_ckpt_kd
   no_load_optim: true
   no_load_rng: true
 
+# Teacher: Qwen3-32B
 ref_config:
-  model: qwen3_8b
+  model: qwen3_32b
   micro_batch_size: 1
-  tensor_model_parallel_size: 1
-  pipeline_model_parallel_size: 4
-  load: ./teacher_ckpt
+  tensor_model_parallel_size: 2
+  pipeline_model_parallel_size: 8
+  num_layers: 64
+  hidden_size: 5120
+  ffn_hidden_size: 25600
+  num_attention_heads: 64
+  num_query_groups: 8
+  load: ./qwen3_32b_ckpt
 
 rl_config:
   guarantee_order: true
@@ -68,9 +81,9 @@ rl_config:
   adv_dispatch_size: 8
   use_tensorboard: true
   actor_resource:
-    num_npus: 8
+    num_npus: 4
   reference_resource:
-    num_npus: 8
+    num_npus: 16
 
 generate_config:
   trust_remote_code: true
@@ -81,5 +94,5 @@ kd_config:
   topk: 10240
   vocab_size: 151936
   temperature: 1.0
-  student_model_type: mamba
+  student_model_type: gpt
   teacher_model_type: gpt
