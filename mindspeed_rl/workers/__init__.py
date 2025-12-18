@@ -8,6 +8,7 @@ from .scheduler import RayActorGroup
 from .resharding.megatron_sharding_manager import MegatronShardingManager
 from .rule_reward import RuleReward
 from .critic_worker import CriticWorker
+from .kd_reference_worker import KDReferenceWorker
 
 __all__ = [
     'ReferenceWorker',
@@ -16,5 +17,6 @@ __all__ = [
     'RayActorGroup',
     'MegatronShardingManager',
     'RuleReward',
-    'CriticWorker'
+    'CriticWorker',
+    'KDReferenceWorker'
 ]
