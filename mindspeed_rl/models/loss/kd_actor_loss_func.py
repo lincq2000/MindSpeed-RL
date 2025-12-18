@@ -23,10 +23,6 @@ class KDActorLossFunc(BaseLossFunc):
     
     This loss function computes the KL divergence between the student model's
     output distribution and the teacher model's topk logits distribution.
-    
-    The teacher model only provides topk logits and indices to reduce memory
-    and communication overhead. The remaining probability mass is distributed
-    uniformly across non-topk tokens.
     """
     
     def __init__(self):

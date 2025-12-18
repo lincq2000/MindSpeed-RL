@@ -6,11 +6,6 @@ This script implements topk logits knowledge distillation training where a stude
 model learns to mimic a teacher model's output distribution. The teacher model
 outputs topk logits to reduce memory and communication overhead.
 
-Key differences from GRPO:
-- No sequence generation (uses pre-existing labels)
-- No reward computation
-- No advantage estimation
-- Direct KL divergence minimization between student and teacher
 """
 import os
 from datetime import timedelta
@@ -272,16 +267,7 @@ def get_teacher_model_provider(config):
 
 
 def gpt_model_provider(pre_process, post_process):
-    """
-    Build GPT model.
-    
-    Args:
-        pre_process: Set to true if you need to compute embeddings.
-        post_process: Set to true if you need to compute output logits/loss.
-        
-    Returns:
-        GPTModel instance
-    """
+    """Build GPT model."""
     from megatron.training import get_args
     from megatron.core.models.gpt import GPTModel
     from megatron.core.models.gpt.gpt_layer_specs import get_gpt_layer_local_spec
@@ -330,11 +316,7 @@ def initialize_megatron(
         get_position_embedding_ranks=None,
         config=None,
 ):
-    """
-    Initialize Megatron environment.
-    
-    Set global variables, initialize distributed, and set autoresume and random seeds.
-    """
+    """Initialize Megatron environment."""
     origin_sys_argv = sys.argv
     sys.argv = [sys.argv[0]]
     parse_args_from_config(config)

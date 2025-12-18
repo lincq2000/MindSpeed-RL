@@ -2,10 +2,7 @@
 """
 Knowledge Distillation (KD) Trainer.
 
-This module implements the trainer for topk logits knowledge distillation,
-where a student model learns to mimic a teacher model's output distribution.
-Unlike GRPO/PPO, KD training does not require reward computation or advantage
-estimation - it directly minimizes the KL divergence between student and teacher.
+This module implements the trainer for topk logits knowledge distillation.
 """
 import time
 from typing import List, Union
@@ -27,16 +24,6 @@ from mindspeed_rl.utils.utils import metrics_post_processing, metrics_sort, is_m
 class RayKDTrainer(RayBaseTrainer):
     """
     RayKDTrainer class for Knowledge Distillation training.
-    
-    This trainer runs on the driver process and coordinates the KD training loop:
-    1. Load prompts and labels from dataset
-    2. Compute teacher model's topk logits (reference worker)
-    3. Update student model to minimize KL divergence with teacher
-    
-    Unlike GRPO/PPO trainers, KD trainer:
-    - Does NOT generate sequences (uses pre-existing labels)
-    - Does NOT compute rewards or advantages
-    - Does NOT require old_log_prob computation
     
     Args:
         actor_worker: RayActorGroup The student model worker group.
@@ -110,7 +97,6 @@ class RayKDTrainer(RayBaseTrainer):
 
     def transfer_dock_init(self):
         """Initialize transfer dock for data exchange between workers."""
-        # Use GRPO transfer dock with KD-specific columns
         kd_columns = ['ref_topk_idx']
         if self.dataset_additional_keys:
             addition_columns = list(self.dataset_additional_keys) + kd_columns
@@ -154,13 +140,8 @@ class RayKDTrainer(RayBaseTrainer):
             logger.info(f'async start KD training at iteration: {iteration}/{self.train_iters} ...')
 
         while iteration < self.train_iters:
-            # Clear transfer dock for new iteration
             ray.get(self.transfer_dock.clear.remote())
-            
-            # Get batch from data iterator
             batch = next(data_iters)
-            
-            # Put prompts and labels into transfer dock
             batch_dict, indexes = put_prompts_experience(
                 batch, 
                 self.n_samples_per_prompt, 
@@ -180,12 +161,9 @@ class RayKDTrainer(RayBaseTrainer):
                 ))
 
             with Timer(name='iteration', logger=None) as all_timer:
-                # Step 1: Teacher model computes topk logits
                 self.ref_worker.compute_ref_log_prob(blocking=self.blocking)
                 self.ref_worker.wait_all_ref_objs_run_over()
 
-                # Step 2: Student model updates with KD loss
-                # Pass topk and vocab_size info for loss computation
                 self.actor_worker.update(
                     self.kl_ctrl, 
                     skip_actor_log_prob=True,  # KD doesn't need old_log_prob
@@ -196,27 +174,21 @@ class RayKDTrainer(RayBaseTrainer):
                     }
                 )
 
-                # Collect metrics
                 metrics_result = ray.get(self.transfer_dock.get_metrics.remote())
 
-            # Post-process and log metrics
             metrics_result = metrics_post_processing(metrics_result)
             metrics_result = metrics_sort(metrics_result, all_timer.last)
             metrics.update(value=metrics_result)
-            
             iteration += 1
             logger.info(metrics.metric, iteration, self.train_iters)
-            
-            # TensorBoard logging
+
             if self.tensorboard is not None:
                 for k, v in metrics.metric.items():
                     self.tensorboard.add_scalar(f"train/{k}", v, iteration)
-            
-            # WandB logging
+
             if self.wandb is not None:
                 self.wandb.log_metrics(metrics.metric, iteration)
-            
-            # Save checkpoint
+
             if iteration % self.save_interval == 0 or iteration == self.train_iters:
                 self.save_checkpoint(iteration)
 

@@ -3,8 +3,7 @@
 Knowledge Distillation Reference Worker.
 
 This module implements a reference worker that outputs topk logits and indices
-for knowledge distillation training. The teacher model computes full logits
-but only transfers topk values to reduce memory and communication overhead.
+for knowledge distillation training.
 """
 
 import copy
@@ -124,10 +123,6 @@ class KDReferenceWorkerBase(BaseWorker):
     def _prepare_kd_batch(self, batch_data: dict, indexes: list) -> dict:
         """
         Prepare batch data for KD training.
-        
-        This method constructs input_ids by concatenating prompts and labels (responses),
-        similar to how the original 2.2.0 code handled it.
-        
         Args:
             batch_data: Raw batch data from transfer dock
             indexes: Sample indices
@@ -197,12 +192,7 @@ class KDReferenceWorkerBase(BaseWorker):
 
     @mstx_timer_decorator
     def compute_ref_log_prob(self):
-        """
-        Compute reference model topk log probabilities.
-        
-        This method computes the teacher model's logits and extracts topk values
-        and indices for knowledge distillation training.
-        """
+        """Compute reference model topk log probabilities."""
         experience_consumer_stage = 'ref_log_prob'
         # For KD, we need prompts and labels instead of responses
         experience_columns = ['prompts', 'prompt_length', 'labels']
