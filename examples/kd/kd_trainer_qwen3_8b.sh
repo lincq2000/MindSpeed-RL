@@ -14,37 +14,27 @@ export HCCL_CONNECT_TIMEOUT=1200
 
 WORK_DIR=$(dirname $(dirname $(dirname $(realpath $0))))
 
-# Student: Qwen3-8B (4 NPUs)
 STUDENT_CKPT_PATH="./qwen3_8b_ckpt"
 STUDENT_TP=1
 STUDENT_PP=4
 STUDENT_NPUS=4
 
-# Teacher: Qwen3-32B (16 NPUs)
 TEACHER_CKPT_PATH="./qwen3_32b_ckpt"
 TEACHER_TP=2
 TEACHER_PP=8
 TEACHER_NPUS=16
 
-# Common
 TOKENIZER_PATH="./Qwen3-32B"
 DATA_PATH="./dataset/kd_data"
 SAVE_PATH="./qwen3_8b_ckpt_kd"
 
-# Training
 TRAIN_ITERS=1000
 SAVE_INTERVAL=100
 GLOBAL_BATCH_SIZE=64
 SEQ_LENGTH=8192
 
-# KD
 TOPK=10240
 VOCAB_SIZE=151936
-
-echo "=== Knowledge Distillation ==="
-echo "Teacher: Qwen3-32B (${TEACHER_NPUS} NPUs, TP${TEACHER_TP}×PP${TEACHER_PP})"
-echo "Student: Qwen3-8B (${STUDENT_NPUS} NPUs, TP${STUDENT_TP}×PP${STUDENT_PP})"
-echo "TopK: ${TOPK}"
 
 python -m cli.train_kd --config-name=kd_qwen3_8b \
     megatron_training.tokenizer_name_or_path=${TOKENIZER_PATH} \
@@ -63,8 +53,4 @@ python -m cli.train_kd --config-name=kd_qwen3_8b \
     rl_config.actor_resource.num_npus=${STUDENT_NPUS} \
     rl_config.reference_resource.num_npus=${TEACHER_NPUS} \
     kd_config.topk=${TOPK} \
-    kd_config.vocab_size=${VOCAB_SIZE} \
-    kd_config.student_model_type=gpt \
-    kd_config.teacher_model_type=gpt
-
-echo "Knowledge Distillation Training completed!"
+    kd_config.vocab_size=${VOCAB_SIZE}

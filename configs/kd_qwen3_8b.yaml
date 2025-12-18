@@ -1,4 +1,4 @@
-# Qwen3-32B (Teacher) -> Qwen3-8B (Student) Knowledge Distillation
+# Knowledge Distillation
 defaults:
   - model:
       - qwen3_8b
@@ -94,5 +94,3 @@ kd_config:
   topk: 10240
   vocab_size: 151936
   temperature: 1.0
-  student_model_type: gpt
-  teacher_model_type: gpt
